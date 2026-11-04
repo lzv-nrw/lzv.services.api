@@ -165,6 +165,8 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 		} catch (Exception e) {
 			logger.info("Error while editing PDF metadata for file: " + fileName, e);
 			pdfEditRes.setFileOutputLocation(null);
+			pdfEditRes.setErrorClass(e.getClass().getName());
+			pdfEditRes.setErrorMessage(e.getMessage());
 		}
 
 		return pdfEditRes;
@@ -236,8 +238,8 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 	}
 
 	/**
-	 * Updates the XMP metadata.
-	 * Missing XMP values are populated from the PDF Info Dictionary before.
+	 * Updates the XMP metadata. Missing XMP values are populated from the PDF Info
+	 * Dictionary before.
 	 *
 	 * @param pdDoc            the PDF document
 	 * @param metadataToUpdate the metadata to update
@@ -277,18 +279,18 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 	}
 
 	/**
-	 * Populates missing XMP metadata fields using non-blank values from
-	 * the PDF Info Dictionary.
-	 * Existing non-blank XMP values are preserved.
+	 * Populates missing XMP metadata fields using non-blank values from the PDF
+	 * Info Dictionary. Existing non-blank XMP values are preserved.
 	 *
-	 * @param xmp the XMP metadata to update
+	 * @param xmp     the XMP metadata to update
 	 * @param pdfInfo the PDF Info Dictionary containing fallback values
 	 */
 	private void updateMissingXmpValues(XMPMetadata xmp, PDDocumentInformation pdfInfo) {
 
-		Map<String, String> values = Map.of("Title", normalize(pdfInfo.getTitle()), "Author", normalize(pdfInfo.getAuthor()),
-				"Subject", normalize(pdfInfo.getSubject()), "Keywords", normalize(pdfInfo.getKeywords()), "Creator",
-				normalize(pdfInfo.getCreator()), "Producer", normalize(pdfInfo.getProducer()));
+		Map<String, String> values = Map.of("Title", normalize(pdfInfo.getTitle()), "Author",
+				normalize(pdfInfo.getAuthor()), "Subject", normalize(pdfInfo.getSubject()), "Keywords",
+				normalize(pdfInfo.getKeywords()), "Creator", normalize(pdfInfo.getCreator()), "Producer",
+				normalize(pdfInfo.getProducer()));
 
 		for (Map.Entry<String, String> entry : values.entrySet()) {
 			updateMissingXmpValue(xmp, entry.getKey(), entry.getValue());
@@ -296,11 +298,11 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 	}
 
 	/**
-	 * Sets an XMP metadata field from the specified value only if the value
-	 * is non-blank and the corresponding XMP field is missing or blank.
+	 * Sets an XMP metadata field from the specified value only if the value is
+	 * non-blank and the corresponding XMP field is missing or blank.
 	 *
-	 * @param xmp the XMP metadata to update
-	 * @param key the metadata key to update
+	 * @param xmp   the XMP metadata to update
+	 * @param key   the metadata key to update
 	 * @param value the fallback value to apply
 	 */
 	private void updateMissingXmpValue(XMPMetadata xmp, String key, String value) {
@@ -332,7 +334,7 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 	 * Serializes the specified XMP metadata and attaches it to the PDF document.
 	 *
 	 * @param pdDoc the PDF document to which the XMP metadata is attached
-	 * @param xmp the XMP metadata to serialize and save
+	 * @param xmp   the XMP metadata to serialize and save
 	 * @throws Exception if serialization or metadata creation fails
 	 */
 	private void saveXmpMetadata(PDDocument pdDoc, XMPMetadata xmp) throws Exception {
@@ -445,39 +447,51 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 		if (pdfEditRes.getFileOutputLocation() != null) {
 			resultBuffer
 					.append("<h3 style=\"color: darkgreen;\">Bearbeitung erfolgreich <i class=\"fa-solid fa-check\"></i></h3>\n");
+
+			if (pdfEditRes.getOldMetadataPairs() != null && pdfEditRes.getNewMetadataPairs() != null) {
+				resultBuffer.append("<h3>Alte Metadaten:</h3>\n<ul>\n");
+				for (Map.Entry<String, String> oldPair : pdfEditRes.getOldMetadataPairs()) {
+
+					String label = PdfInfoModel.getInfoLabel().getOrDefault(oldPair.getKey().toLowerCase(), oldPair.getKey());
+
+					resultBuffer.append("<li>").append(label).append(": ").append(oldPair.getValue()).append("</li>\n");
+				}
+
+				resultBuffer.append("</ul>\n");
+				resultBuffer.append("<h3>Neue Metadaten:</h3>\n<ul>\n");
+				for (Map.Entry<String, String> newPair : pdfEditRes.getNewMetadataPairs()) {
+
+					String label = PdfInfoModel.getInfoLabel().getOrDefault(newPair.getKey().toLowerCase(), newPair.getKey());
+
+					resultBuffer.append("<li>").append(label).append(": ").append(newPair.getValue()).append("</li>\n");
+				}
+
+				resultBuffer.append("</ul>\n");
+
+				resultBuffer.append(
+						"<p class='download-link'><i class=\"fa-solid fa-download\"></i><a class='download-link' href=\"/lzv-api/downloadedit?fileName="
+								+ pdfEditRes.getFileOutputLocation() + "&origFileName=" + pdfEditRes.getLoadedFileName()
+								+ "\" title=\"PDF-Datei mit aktualisierten Metadaten herunterladen (Link 120 Minuten gültig)\">PDF-Datei mit aktualisierten Metadaten herunterladen</a> (Link 120 Minuten gültig)</p>");
+			}
 		} else {
 			resultBuffer
 					.append("<h3 style=\"color: red;\">Bearbeitung fehlgeschlagen <i class=\"fa-solid fa-xmark\"></i></h3>\n");
-		}
-		if (pdfEditRes.getOldMetadataPairs() != null && pdfEditRes.getNewMetadataPairs() != null) {
-			resultBuffer.append("<h3>Alte Metadaten:</h3>\n<ul>\n");
-			for (Map.Entry<String, String> oldPair : pdfEditRes.getOldMetadataPairs()) {
-
-				String label = PdfInfoModel.getInfoLabel().getOrDefault(oldPair.getKey().toLowerCase(), oldPair.getKey());
-
-				resultBuffer.append("<li>").append(label).append(": ").append(oldPair.getValue()).append("</li>\n");
+			if (pdfEditRes.getErrorMessage() != null && !pdfEditRes.getErrorClass().contains("IOException")) {
+				resultBuffer.append("<ul><li>Fehlermeldung: ").append(pdfEditRes.getErrorMessage()).append("</li>");
+				resultBuffer.append(
+						"<li>Vorschlag: Die Datei zunächst in ein PDF/A-Datei umwandeln und anschließend erneut versuchen, die Metadaten zu bearbeiten.");
+				resultBuffer.append(
+						"<ul><li class=\"next-action\"><a href=\"lzv-jsp/pdfapilot/createpdfa\" title=\"Datei in PDF/A umwandeln\">Datei in PDF/A umwandeln</li></ul>");
+				resultBuffer.append("</li>");
+				resultBuffer.append("</ul>");
 			}
-
-			resultBuffer.append("</ul>\n");
-			resultBuffer.append("<h3>Neue Metadaten:</h3>\n<ul>\n");
-			for (Map.Entry<String, String> newPair : pdfEditRes.getNewMetadataPairs()) {
-
-				String label = PdfInfoModel.getInfoLabel().getOrDefault(newPair.getKey().toLowerCase(), newPair.getKey());
-
-				resultBuffer.append("<li>").append(label).append(": ").append(newPair.getValue()).append("</li>\n");
-			}
-
-			resultBuffer.append("</ul>\n");
-		}
-		if (pdfEditRes.getFileOutputLocation() != null) {
-			resultBuffer.append(
-					"<p class='moreMarginTop'><i class=\"fa-solid fa-download\"></i><a href=\"/lzv-api/downloadedit?fileName="
-							+ pdfEditRes.getFileOutputLocation() + "&origFileName=" + pdfEditRes.getLoadedFileName()
-							+ "\">PDF-Datei mit aktualisierten Metadaten herunterladen</a> (Link 120 Minuten gültig)</p>");
 		}
 
+		resultBuffer.append("<p class='next-action'>");
+		resultBuffer.append("<i class=\"fa-regular fa-pen-to-square\"></i>");
 		resultBuffer.append(
-				"<p class='moreMarginTop'><i class=\"fa-regular fa-pen-to-square\"></i><a href=\"/lzv-jsp/pdfbox/editMd\">Metadaten des nächsten PDF bearbeiten\n</a></p>");
+				"<a href=\"/lzv-jsp/pdfbox/editMd\" title=\"Metadaten des nächsten PDF bearbeiten\">Metadaten des nächsten PDF bearbeiten\n</a>");
+		resultBuffer.append("</p>");
 
 		resultBuffer.append(HtmlTemplate.getHtmlFoot());
 
@@ -513,6 +527,10 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 		if (pdfEditRes.getFileOutputLocation() != null) {
 			resultJson.put("fileOutputLocation", "/lzv-api/downloadedit?fileName=" + pdfEditRes.getFileOutputLocation()
 					+ "&origFileName=" + pdfEditRes.getLoadedFileName());
+		}
+
+		if (pdfEditRes.getErrorMessage() != null && !pdfEditRes.getErrorClass().contains("IOException")) {
+			resultJson.put("errorMessage", pdfEditRes.getErrorMessage());
 		}
 		return resultJson.toString(3);
 	}

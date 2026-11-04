@@ -12,6 +12,8 @@ public class PdfBoxEditResult {
 
 	private String fileOutputLocation = null;
 	private String loadedFileName = null;
+	private String errorClass = null;
+	private String errorMessage = null;
 
 	/**
 	 * @return the list of old metadata key-value pairs
@@ -75,4 +77,31 @@ public class PdfBoxEditResult {
 		this.loadedFileName = loadedFileName;
 	}
 
+	/**
+	 * @return the exception class
+	 */
+	public String getErrorClass() {
+		return errorClass;
+	}
+
+	/**
+	 * @param errorClass the exception class
+	 */
+	public void setErrorClass(String errorClass) {
+		this.errorClass = errorClass;
+	}
+
+	/**
+	 * @return the error message
+	 */
+	public String getErrorMessage() {
+		return errorMessage;
+	}
+
+	/**
+	 * @param errorMessage the error message to set
+	 */
+	public void setErrorMessage(String errorMessage) {
+		this.errorMessage = errorMessage;
+	}
 }

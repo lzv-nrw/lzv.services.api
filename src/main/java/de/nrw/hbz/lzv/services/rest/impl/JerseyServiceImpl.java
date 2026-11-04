@@ -101,12 +101,12 @@ public class JerseyServiceImpl {
 
 		org.json.JSONArray tools = new org.json.JSONArray();
 
+		tools.put(new org.json.JSONObject().put("name", "PDFBox").put("version", pdfBoxVersion.trim())
+				.put("website", "https://pdfbox.apache.org").put("github", "https://github.com/apache/pdfbox"));
 		tools.put(new org.json.JSONObject().put("name", "veraPDF").put("version", veraPdfVersion.trim())
 				.put("website", "https://verapdf.org").put("github", "https://github.com/verapdf"));
 		tools.put(new org.json.JSONObject().put("name", "pdfaPilot").put("version", pdfaPilotVersion.trim()).put("website",
 				"https://callassoftware.com/de/products/pdfapilot"));
-		tools.put(new org.json.JSONObject().put("name", "PDFBox").put("version", pdfBoxVersion.trim())
-				.put("website", "https://pdfbox.apache.org").put("github", "https://github.com/apache/pdfbox"));
 
 		return tools.toString();
 	}

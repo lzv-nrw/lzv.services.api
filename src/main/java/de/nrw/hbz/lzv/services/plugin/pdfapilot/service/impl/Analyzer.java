@@ -26,140 +26,141 @@ import de.nrw.hbz.lzv.services.template.HtmlTemplate;
  */
 public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
-  private static Logger log = LogManager.getLogger(PdfACreator.class);
-  public final static String PLUGIN_NAME = "pdfapilot";
-  private StringBuffer debugSb = null;
+	private static Logger log = LogManager.getLogger(PdfACreator.class);
+	public final static String PLUGIN_NAME = "pdfapilot";
+	private StringBuffer debugSb = null;
 
-  @Override
-  public void analyze(File file, String fileName) {
+	@Override
+	public void analyze(File file, String fileName) {
 
-    this.fileName = fileName;
+		this.fileName = fileName;
 
-    Map<String, Object> pdfMd = new HashMap<>();
-    Map<String, String> versionMap = new HashMap<>();
-    Map<String, String> complianceMap = new HashMap<>();
+		Map<String, Object> pdfMd = new HashMap<>();
+		Map<String, String> versionMap = new HashMap<>();
+		Map<String, String> complianceMap = new HashMap<>();
 
-    PilotRunner pRunner = new PilotRunner();
+		PilotRunner pRunner = new PilotRunner();
 
-    ArrayList<String> cmdList = new ArrayList<>();
-    StringBuilder cmd = new StringBuilder();
+		ArrayList<String> cmdList = new ArrayList<>();
+		StringBuilder cmd = new StringBuilder();
 
-    cmdList.add(ParameterLoader.getProgramPath());
-    
-    for (String flag : ParameterLoader.getAnalyzerFlags()) {
-      cmd.append(" ").append(flag);
-      cmdList.add(flag);
-    }
+		cmdList.add(ParameterLoader.getProgramPath());
 
-    cmd.append(" ").append(file.getAbsolutePath());
-    cmdList.add(file.getAbsolutePath());
+		for (String flag : ParameterLoader.getAnalyzerFlags()) {
+			cmd.append(" ").append(flag);
+			cmdList.add(flag);
+		}
 
-    String executeString = cmd.toString();
-    log.info("PdfARunner calls pdfaPilot with" + executeString);
+		cmd.append(" ").append(file.getAbsolutePath());
+		cmdList.add(file.getAbsolutePath());
 
-    pRunner.executePdfATool(cmdList);
+		String executeString = cmd.toString();
+		log.info("PdfARunner calls pdfaPilot with" + executeString);
 
-    String stout = pRunner.getStoutStr();
-    String errStr = pRunner.getErrStr();
-    String exitStateStr = pRunner.getExitStateStr();
+		pRunner.executePdfATool(cmdList);
 
-    debugSb = new StringBuffer();
-    debugSb.append("ExitState: " + exitStateStr + "<br>");
-    debugSb.append("stout: " + stout + "<br>");
-    debugSb.append("errStr: " + errStr + "<br>");
+		String stout = pRunner.getStoutStr();
+		String errStr = pRunner.getErrStr();
+		String exitStateStr = pRunner.getExitStateStr();
 
-    // create standard pdfInfo from stout via PdfInfoProvider
-    pdfInfo = getPdfInfo(stout);
+		debugSb = new StringBuffer();
+		debugSb.append("ExitState: " + exitStateStr + "<br>");
+		debugSb.append("stout: " + stout + "<br>");
+		debugSb.append("errStr: " + errStr + "<br>");
 
-    pdfACompl = new PdfACompliance();
+		// create standard pdfInfo from stout via PdfInfoProvider
+		pdfInfo = getPdfInfo(stout);
 
-    Stream<String> resultLines = stout.lines();
-    Iterator<String> rlIt = resultLines.iterator();
+		pdfACompl = new PdfACompliance();
 
-    while (rlIt.hasNext()) {
-      String line = rlIt.next();
-      if (line.startsWith("Info")) {
-        String[] split = line.split("\t", -1);
-        String value = split.length > 2 ? split[2] : "";
-        pdfMd.put(split[1], value);
-        // debugSb.append(line + "<br>");
-      }
+		Stream<String> resultLines = stout.lines();
+		Iterator<String> rlIt = resultLines.iterator();
 
-    }
+		while (rlIt.hasNext()) {
+			String line = rlIt.next();
+			if (line.startsWith("Info")) {
+				String[] split = line.split("\t", -1);
+				String value = split.length > 2 ? split[2] : "";
+				pdfMd.put(split[1], value);
+				// debugSb.append(line + "<br>");
+			}
 
-    String prefLabel = (String) pdfMd.get("Version");
-    if (Version.labelExists(prefLabel)) {
-      versionMap.put("prefLabel", prefLabel);
-      versionMap.put("@id", Version.getVersionUrl(prefLabel));
-      pdfMd.put("Version", versionMap);
+		}
 
-    }
+		String prefLabel = (String) pdfMd.get("Version");
+		if (Version.labelExists(prefLabel)) {
+			versionMap.put("prefLabel", prefLabel);
+			versionMap.put("@id", Version.getVersionUrl(prefLabel));
+			pdfMd.put("Version", versionMap);
 
-    // set PdfACompliance
-    pdfACompl.setIsPdfACompliant(false);
+		}
 
-    prefLabel = (String) pdfMd.get("PDFA");
+		// set PdfACompliance
+		pdfACompl.setIsPdfACompliant(false);
 
-    if (prefLabel != null && prefLabel.length() >= 8) {
+		prefLabel = (String) pdfMd.get("PDFA");
 
-      String stripPrefLabel = prefLabel.substring(6, 8);
+		if (prefLabel != null && prefLabel.length() >= 8) {
 
-      if (Compliance.labelExists(stripPrefLabel)) {
-        complianceMap.put("prefLabel", stripPrefLabel);
-        complianceMap.put("@id", Compliance.getComplianceUrl(stripPrefLabel));
-        pdfACompl.setIsPdfACompliant(true);
-        pdfACompl.setCompliance(stripPrefLabel);
-      }
-    }
+			String stripPrefLabel = prefLabel.substring(6, 8);
 
-    // pdfMd.put("file", fileName);
-    // pdfMd.put("PDF/A compliance", complianceMap);
+			if (Compliance.labelExists(stripPrefLabel)) {
+				complianceMap.put("prefLabel", stripPrefLabel);
+				complianceMap.put("@id", Compliance.getComplianceUrl(stripPrefLabel));
+				pdfACompl.setIsPdfACompliant(true);
+				pdfACompl.setCompliance(stripPrefLabel);
+			}
+		}
 
-    // return pdfMd.toString();
-  }
+		// pdfMd.put("file", fileName);
+		// pdfMd.put("PDF/A compliance", complianceMap);
 
-  /**
-   * get the information stored in the PDF information part
-   * 
-   * @return
-   */
-  private PdfInfo getPdfInfo(String stout) {
-    PdfInfoProvider infoProvider = new PdfInfoProvider(stout);
-    return infoProvider.getPdfInfo();
-  }
+		// return pdfMd.toString();
+	}
 
-  @Override
-  public String getHtml() {
-    resultBuffer.append(HtmlTemplate.getHtmlHead());
+	/**
+	 * get the information stored in the PDF information part
+	 * 
+	 * @return
+	 */
+	private PdfInfo getPdfInfo(String stout) {
+		PdfInfoProvider infoProvider = new PdfInfoProvider(stout);
+		return infoProvider.getPdfInfo();
+	}
 
-    resultBuffer.append("<header><h1 class=\"documentFirstHeading\">Ergebnis der Analyse und Validierung mit pdfaPilot</h1>\n");
-    resultBuffer.append("<div class=\"selectedFile\">zur Analyse ausgewählte Datei: " + fileName + "</div></header>");
-    if (!pdfInfo.getJSONObject().isEmpty()) {
-      resultBuffer.append(pdfInfo.toHtml());
-    } else {
-      resultBuffer
-          .append("<div class=\"contentHeading\">ausgelesene PDF-Metadaten</div><ul>\n<li>Keine Informationen verfügbar oder extrahierbar</li>\n</ul>\n");
-    }
+	@Override
+	public String getHtml() {
+		resultBuffer.append(HtmlTemplate.getHtmlHead());
 
-    resultBuffer.append(pdfACompl.toHtml());
+		resultBuffer.append("<h1>Ergebnis der Analyse und Validierung mit pdfaPilot</h1>\n");
+		resultBuffer.append("<h2>zur Analyse ausgewählte Datei: " + fileName + "</h2>\n");
 
-    // resultBuffer.append("<p>" + debugSb.toString() + "</p>");
+		if (!pdfInfo.getJSONObject().isEmpty()) {
+			resultBuffer.append(pdfInfo.toHtml());
+		} else {
+			resultBuffer.append(
+					"<div class=\"contentHeading\">ausgelesene PDF-Metadaten</div><ul>\n<li>Keine Informationen verfügbar oder extrahierbar</li>\n</ul>\n");
+		}
 
-    resultBuffer.append(
-        "<p class='moreMarginTop'><i class=\"fa-solid fa-magnifying-glass\"></i><a href=\"/lzv-jsp/pdfapilot/upload\">nächstes PDF analysieren</a>");
-    resultBuffer.append(HtmlTemplate.getHtmlFoot());
+		resultBuffer.append(pdfACompl.toHtml());
 
-    return resultBuffer.toString();
-  }
+		// resultBuffer.append("<p>" + debugSb.toString() + "</p>");
 
-  @Override
-  public String getJson() {
-    JSONObject resultJson = new JSONObject();
+		resultBuffer.append(
+				"<p class='next-action'><i class=\"fa-solid fa-magnifying-glass\"></i><a href=\"/lzv-jsp/pdfapilot/upload\" title=\"nächstes PDF analysieren\">nächstes PDF analysieren</a>");
+		resultBuffer.append(HtmlTemplate.getHtmlFoot());
 
-    resultJson.put("file", fileName);
-    resultJson.put("pdfInfo", pdfInfo.getJSONObject());
-    resultJson.put("pdfACompliance", pdfACompl.getJSONObject());
-    return resultJson.toString(3);
-  }
+		return resultBuffer.toString();
+	}
+
+	@Override
+	public String getJson() {
+		JSONObject resultJson = new JSONObject();
+
+		resultJson.put("file", fileName);
+		resultJson.put("pdfInfo", pdfInfo.getJSONObject());
+		resultJson.put("pdfACompliance", pdfACompl.getJSONObject());
+		return resultJson.toString(3);
+	}
 
 }

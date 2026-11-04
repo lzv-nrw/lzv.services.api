@@ -33,138 +33,140 @@ import de.nrw.hbz.lzv.services.template.HtmlTemplate;
  */
 public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
-  final static Logger log = LogManager.getLogger(Analyzer.class);
+	final static Logger log = LogManager.getLogger(Analyzer.class);
 
-  private PDFAValidator validator = null;
-  private StringBuffer resultBuffer = new StringBuffer();
+	private PDFAValidator validator = null;
+	private StringBuffer resultBuffer = new StringBuffer();
 
-  public Analyzer() {
-    GFFoundryProvider.setFoundry();
-  }
+	public Analyzer() {
+		GFFoundryProvider.setFoundry();
+	}
 
-  @Override
-  public void analyze(File file, String fileName) {
+	@Override
+	public void analyze(File file, String fileName) {
 
-    this.fileName = fileName;
+		this.fileName = fileName;
 
-    pdfACompl = new PdfACompliance();
-    pdfACompl.setIsPdfACompliant(false);
-    VeraPDFFoundry vpf = Foundries.defaultInstance();
+		pdfACompl = new PdfACompliance();
+		pdfACompl.setIsPdfACompliant(false);
+		VeraPDFFoundry vpf = Foundries.defaultInstance();
 
-    try (PDFAParser pdfParser = vpf.createParser(file)) {
+		try (PDFAParser pdfParser = vpf.createParser(file)) {
 
-      pdfInfo = getPdfInfo(pdfParser);
-      validateAllFlavours(pdfParser, vpf);
+			pdfInfo = getPdfInfo(pdfParser);
+			validateAllFlavours(pdfParser, vpf);
 
-    } catch (IOException | ModelParsingException | EncryptedPdfException e) {
-      StringBuffer eResult = new StringBuffer();
-      eResult.append("<p class=\"error\">Something went wrong</p>");
-      eResult.append("<p>" + e.getMessage() + "</p><p>");
-      // return result = eResult.toString();
-    }
+		} catch (IOException | ModelParsingException | EncryptedPdfException e) {
+			StringBuffer eResult = new StringBuffer();
+			eResult.append("<p class=\"error\">Something went wrong</p>");
+			eResult.append("<p>" + e.getMessage() + "</p><p>");
+			// return result = eResult.toString();
+		}
 
-  }
+	}
 
-  private void validateAllFlavours(PDFAParser pdfParser, VeraPDFFoundry vpf) {
-    List<PDFAFlavour> detectedFlavours = pdfParser.getFlavours();
-    log.info("Detected flavours: {}", detectedFlavours);
+	private void validateAllFlavours(PDFAParser pdfParser, VeraPDFFoundry vpf) {
+		List<PDFAFlavour> detectedFlavours = pdfParser.getFlavours();
+		log.info("Detected flavours: {}", detectedFlavours);
 
-    List<PDFAFlavour> pdfaFlavours = new ArrayList<>();
+		List<PDFAFlavour> pdfaFlavours = new ArrayList<>();
 
-    pdfACompl = new PdfACompliance();
-    pdfACompl.setIsPdfACompliant(false);
+		pdfACompl = new PdfACompliance();
+		pdfACompl.setIsPdfACompliant(false);
 
-    for (PDFAFlavour flavour : detectedFlavours) {
+		for (PDFAFlavour flavour : detectedFlavours) {
 
-      // Only PDF/A
-      if (PDFFlavours.isFlavourFamily(flavour, PDFAFlavour.SpecificationFamily.PDF_A)) {
+			// Only PDF/A
+			if (PDFFlavours.isFlavourFamily(flavour, PDFAFlavour.SpecificationFamily.PDF_A)) {
 
-        pdfaFlavours.add(flavour);
-      }
-    }
+				pdfaFlavours.add(flavour);
+			}
+		}
 
-    if (pdfaFlavours.isEmpty()) {
-      return;
-    }
+		if (pdfaFlavours.isEmpty()) {
+			return;
+		}
 
-    validator = vpf.createValidator(pdfaFlavours);
+		validator = vpf.createValidator(pdfaFlavours);
 
-    List<ValidationResult> results;
-    try {
-      results = validator.validateAll(pdfParser);
+		List<ValidationResult> results;
+		try {
+			results = validator.validateAll(pdfParser);
 
-      for (int i = 0; i < results.size(); i++) {
+			for (int i = 0; i < results.size(); i++) {
 
-        ValidationResult result = results.get(i);
-        PDFAFlavour flavour = pdfaFlavours.get(i);
+				ValidationResult result = results.get(i);
+				PDFAFlavour flavour = pdfaFlavours.get(i);
 
-        log.info("{} {}", flavour.getId(), result.isCompliant());
+				log.info("{} {}", flavour.getId(), result.isCompliant());
 
-        if (result.isCompliant()) {
-          pdfACompl.setIsPdfACompliant(true);
-          pdfACompl.setCompliance(flavour.getId());
-          break;
-        }
-      }
-    } catch (ValidationException e) {
-      log.info("Something went wrong");
-      e.printStackTrace();
-    }
-  }
+				if (result.isCompliant()) {
+					pdfACompl.setIsPdfACompliant(true);
+					pdfACompl.setCompliance(flavour.getId());
+					break;
+				}
+			}
+		} catch (ValidationException e) {
+			log.info("Something went wrong");
+			e.printStackTrace();
+		}
+	}
 
-  /**
-   * get the information stored in the PDF information part
-   *
-   * @return
-   */
-  private PdfInfo getPdfInfo(PDFAParser pdfParser) {
-    PdfInfoProvider infoProvider = new PdfInfoProvider(pdfParser);
-    return infoProvider.getPdfInfo();
-  }
+	/**
+	 * get the information stored in the PDF information part
+	 *
+	 * @return
+	 */
+	private PdfInfo getPdfInfo(PDFAParser pdfParser) {
+		PdfInfoProvider infoProvider = new PdfInfoProvider(pdfParser);
+		return infoProvider.getPdfInfo();
+	}
 
-  /**
-   * set the flavour aka PDF/A level you wish to analyze PDF against
-   *
-   * @param flavour
-   */
-  public void setFlavour(String flavour) {
-    validator = ValidatorFactory.createValidator(PDFAFlavour.fromString(flavour), true);
-  }
+	/**
+	 * set the flavour aka PDF/A level you wish to analyze PDF against
+	 *
+	 * @param flavour
+	 */
+	public void setFlavour(String flavour) {
+		validator = ValidatorFactory.createValidator(PDFAFlavour.fromString(flavour), true);
+	}
 
-  @Override
-  public String getHtml() {
+	@Override
+	public String getHtml() {
 
-    resultBuffer.append(HtmlTemplate.getHtmlHead());
+		resultBuffer.append(HtmlTemplate.getHtmlHead());
 
-    resultBuffer.append("<header><h1 class=\"documentFirstHeading\">Ergebnis der Analyse und Validierung mit veraPDF</h1>\n");
-    resultBuffer.append("<div class=\"selectedFile\">zur Analyse ausgewählte Datei: " + fileName + "</div></header>");
-    if (pdfInfo == null || pdfInfo.getJSONObject().isEmpty()) {
-      resultBuffer
-      .append("<div class=\"contentHeading\">ausgelesene PDF-Metadaten</div><ul>\n<li>Keine Informationen verfügbar oder extrahierbar</li>\n</ul>\n");
-    } else {
-      resultBuffer.append(pdfInfo.toHtml());
-    }
+		resultBuffer.append("<h1>Ergebnis der Analyse und Validierung mit veraPDF</h1>\n");
+		resultBuffer.append("<h2>zur Analyse ausgewählte Datei: " + fileName + "</h2>\n");
 
-    resultBuffer.append(pdfACompl.toHtml());
+		if (pdfInfo == null || pdfInfo.getJSONObject().isEmpty()) {
+			resultBuffer.append(
+					"<div class=\"contentHeading\">ausgelesene PDF-Metadaten</div><ul>\n<li>Keine Informationen verfügbar oder extrahierbar</li>\n</ul>\n");
+		} else {
+			resultBuffer.append(pdfInfo.toHtml());
+		}
 
-    resultBuffer.append("<p class='moreMarginTop'><i class=\"fa-solid fa-magnifying-glass\"></i><a href=\"/lzv-jsp/verapdf/upload\">nächstes PDF analysieren</a>");
-    resultBuffer.append(HtmlTemplate.getHtmlFoot());
+		resultBuffer.append(pdfACompl.toHtml());
 
-    return resultBuffer.toString();
-  }
+		resultBuffer.append(
+				"<p class='next-action'><i class=\"fa-solid fa-magnifying-glass\"></i><a href=\"/lzv-jsp/verapdf/upload\" title=\"nächstes PDF analysieren\">nächstes PDF analysieren</a>");
+		resultBuffer.append(HtmlTemplate.getHtmlFoot());
 
-  @Override
-  public String getJson() {
-    JSONObject resultJson = new JSONObject();
+		return resultBuffer.toString();
+	}
 
-    resultJson.put("file", fileName);
-    if (pdfInfo != null) {
-      resultJson.put("pdfInfo", pdfInfo.getJSONObject());
-    } else {
-      resultJson.put("pdfInfo", new JSONObject());
-    }
-    resultJson.put("pdfACompliance", pdfACompl.getJSONObject());
-    return resultJson.toString(3);
-  }
+	@Override
+	public String getJson() {
+		JSONObject resultJson = new JSONObject();
+
+		resultJson.put("file", fileName);
+		if (pdfInfo != null) {
+			resultJson.put("pdfInfo", pdfInfo.getJSONObject());
+		} else {
+			resultJson.put("pdfInfo", new JSONObject());
+		}
+		resultJson.put("pdfACompliance", pdfACompl.getJSONObject());
+		return resultJson.toString(3);
+	}
 
 }
