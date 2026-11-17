@@ -16,12 +16,18 @@ import jakarta.ws.rs.core.Response.ResponseBuilder;
 import jakarta.ws.rs.core.StreamingOutput;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.glassfish.jersey.media.multipart.FormDataContentDisposition;
 import org.glassfish.jersey.media.multipart.FormDataParam;
 
@@ -567,6 +573,9 @@ public class JerseyServiceImpl {
 		return pdfaPilotCreator.getJson();
 	}
 
+	private static final java.nio.file.Path DOWNLOAD_DIRECTORY = Paths.get("/var/cache/tomcat/temp").toAbsolutePath()
+			.normalize();
+
 	/**
 	 * provide RestFul endpoint for downloading PDF/A
 	 *
@@ -576,53 +585,81 @@ public class JerseyServiceImpl {
 	 * @return
 	 */
 	@GET
-	@Path("downloadpdfa")
+	@Path("downloadpdf")
 	@Consumes({ MediaType.MULTIPART_FORM_DATA })
 	@Produces("application/pdf")
-	public Response downloadPdfa(@QueryParam("fileName") String fileName,
-			@QueryParam("origFileName") String origFileName) {
+	public Response downloadPdf(@QueryParam("fileName") String fileName, @QueryParam("origFileName") String origFileName,
+			@QueryParam("type") String type) {
 
-		File file = new File(fileName);
-		InputStream iS = FileUtil.loadFile(file);
-
-		if (origFileName == null) {
-			origFileName = file.getName();
+		if (fileName == null || fileName.trim().isEmpty()) {
+			return Response.status(Response.Status.BAD_REQUEST).build();
 		}
 
-		FileUtil fileUtil = new FileUtil();
-		StreamingOutput fileStream = fileUtil.getStreamingOutput(iS);
+		// Only allow file names without directory paths
+		java.nio.file.Path inputPath = Paths.get(fileName);
 
-		logger.info("StreamingOutput: " + iS.toString());
-
-		ResponseBuilder response = Response.ok(fileStream, MediaType.APPLICATION_OCTET_STREAM);
-		response.header("Content-Disposition", "attachment; filename=" + origFileName.replace(".pdf", "_pdfa.pdf"));
-
-		return response.build();
-	}
-
-	@GET
-	@Path("downloadedit")
-	@Consumes({ MediaType.MULTIPART_FORM_DATA })
-	@Produces("application/pdf")
-	public Response downloadEditedPdf(@QueryParam("fileName") String fileName,
-			@QueryParam("origFileName") String origFileName) {
-
-		File file = new File(fileName);
-		InputStream iS = FileUtil.loadFile(file);
-
-		if (origFileName == null) {
-			origFileName = file.getName();
+		if (inputPath.isAbsolute() || inputPath.getNameCount() != 1
+				|| !inputPath.getFileName().toString().equals(fileName)) {
+			return Response.status(Response.Status.FORBIDDEN).build();
 		}
 
-		FileUtil fileUtil = new FileUtil();
-		StreamingOutput fileStream = fileUtil.getStreamingOutput(iS);
+		// Resolve the file inside the allowed download directory
+		java.nio.file.Path requestedPath = DOWNLOAD_DIRECTORY.resolve(fileName).normalize();
 
-		logger.info("StreamingOutput: " + iS.toString());
+		// Ensure the file stays within the allowed directory
+		if (!requestedPath.startsWith(DOWNLOAD_DIRECTORY)) {
+			return Response.status(Response.Status.FORBIDDEN).build();
+		}
 
-		ResponseBuilder response = Response.ok(fileStream, MediaType.APPLICATION_OCTET_STREAM);
-		response.header("Content-Disposition", "attachment; filename=" + origFileName.replace(".pdf", "_edited.pdf"));
+		// Check whether the requested file exists and is a regular file
+		if (!Files.isRegularFile(requestedPath, LinkOption.NOFOLLOW_LINKS)) {
+			return Response.status(Response.Status.NOT_FOUND).build();
+		}
 
-		return response.build();
+		// Validate if file is a PDF file
+		try (PDDocument document = Loader.loadPDF(requestedPath.toFile())) {
+
+		} catch (IOException e) {
+			logger.warn("Invalid PDF file: " + fileName, e);
+			return Response.status(Response.Status.BAD_REQUEST).build();
+		}
+
+		// Determine the download file name
+		if (origFileName == null || origFileName.trim().isEmpty()) {
+			origFileName = requestedPath.getFileName().toString();
+		}
+
+		// Determine download suffix
+		String suffix;
+
+		if ("pdfa".equalsIgnoreCase(type)) {
+			suffix = "_pdfa.pdf";
+		} else if ("editmd".equalsIgnoreCase(type)) {
+			suffix = "_editmd.pdf";
+		} else {
+			return Response.status(Response.Status.BAD_REQUEST).build();
+		}
+
+		// Load file as InputStream
+		try {
+			InputStream iS = Files.newInputStream(requestedPath, LinkOption.NOFOLLOW_LINKS);
+
+			FileUtil fileUtil = new FileUtil();
+			StreamingOutput fileStream = fileUtil.getStreamingOutput(iS);
+
+			logger.info("StreamingOutput: " + iS.toString());
+
+			String downloadName = origFileName.replace(".pdf", suffix);
+
+			ResponseBuilder response = Response.ok(fileStream, MediaType.APPLICATION_OCTET_STREAM);
+			response.header("Content-Disposition", "attachment; filename=\"" + downloadName + "\"");
+
+			return response.build();
+
+		} catch (IOException e) {
+			logger.error("Error loading PDF/A file: " + e.getMessage(), e);
+			return Response.serverError().build();
+		}
 	}
 
 	@POST

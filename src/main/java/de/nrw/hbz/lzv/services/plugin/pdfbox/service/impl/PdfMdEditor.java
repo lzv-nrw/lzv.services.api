@@ -468,9 +468,11 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 
 				resultBuffer.append("</ul>\n");
 
+				String fileNameEditedPdf = new File(pdfEditRes.getFileOutputLocation()).getName();
+
 				resultBuffer.append(
-						"<p class='download-link'><i class=\"fa-solid fa-download\"></i><a class='download-link' href=\"/lzv-api/downloadedit?fileName="
-								+ pdfEditRes.getFileOutputLocation() + "&origFileName=" + pdfEditRes.getLoadedFileName()
+						"<p class='download-link'><i class=\"fa-solid fa-download\"></i><a class='download-link' href=\"/lzv-api/downloadpdf?fileName="
+								+ fileNameEditedPdf + "&origFileName=" + pdfEditRes.getLoadedFileName() + "&type=editmd"
 								+ "\" title=\"PDF-Datei mit aktualisierten Metadaten herunterladen (Link 120 Minuten gültig)\">PDF-Datei mit aktualisierten Metadaten herunterladen</a> (Link 120 Minuten gültig)</p>");
 			}
 		} else {
@@ -490,7 +492,7 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 		resultBuffer.append("<p class='next-action'>");
 		resultBuffer.append("<i class=\"fa-regular fa-pen-to-square\"></i>");
 		resultBuffer.append(
-				"<a href=\"/lzv-jsp/pdfbox/editMd\" title=\"Metadaten des nächsten PDF bearbeiten\">Metadaten des nächsten PDF bearbeiten\n</a>");
+				"<a href=\"/lzv-jsp/pdfbox/editmd\" title=\"Metadaten des nächsten PDF bearbeiten\">Metadaten des nächsten PDF bearbeiten\n</a>");
 		resultBuffer.append("</p>");
 
 		resultBuffer.append(HtmlTemplate.getHtmlFoot());
@@ -525,8 +527,11 @@ public class PdfMdEditor extends de.nrw.hbz.lzv.services.impl.PdfMdEditor {
 		resultJson.put("newMetadata", newMetadata);
 
 		if (pdfEditRes.getFileOutputLocation() != null) {
-			resultJson.put("fileOutputLocation", "/lzv-api/downloadedit?fileName=" + pdfEditRes.getFileOutputLocation()
-					+ "&origFileName=" + pdfEditRes.getLoadedFileName());
+
+			String fileNameEditedPdf = new File(pdfEditRes.getFileOutputLocation()).getName();
+
+			resultJson.put("fileOutputLocation", "/lzv-api/downloadpdf?fileName=" + fileNameEditedPdf + "&origFileName="
+					+ pdfEditRes.getLoadedFileName() + "&type=editmd");
 		}
 
 		if (pdfEditRes.getErrorMessage() != null && !pdfEditRes.getErrorClass().contains("IOException")) {

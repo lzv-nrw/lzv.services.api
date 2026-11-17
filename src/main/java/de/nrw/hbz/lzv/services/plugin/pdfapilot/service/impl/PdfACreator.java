@@ -10,10 +10,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
-import java.util.LinkedHashMap;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -197,19 +193,25 @@ public class PdfACreator extends de.nrw.hbz.lzv.services.impl.PdfACreator {
 			}
 
 			if (pdfaRes.getReportOutputLocation() != null) {
+
+				String reportFileName = new File(pdfaRes.getReportOutputLocation()).getName();
+
 				resultBuffer.append(
-						"<p class='download-link'><i class=\"fa-regular fa-file-lines\"></i><a href=\"/lzv-api/downloadpdfa?fileName="
-								+ pdfaRes.getReportOutputLocation() + "&origFileName=report_"
+						"<p class='download-link'><i class=\"fa-regular fa-file-lines\"></i><a href=\"/lzv-api/downloadpdf?fileName="
+								+ reportFileName + "&origFileName=report_"
 								+ pdfaRes.getLoadedFileName().replace(".pdf",
 										"_pdf." + pdfaRes.getReportOutputLocation()
 												.substring(pdfaRes.getReportOutputLocation().lastIndexOf('.') + 1))
-								+ "\">Report herunterladen</a></p>");
+								+ "&type=pdfa \">Report herunterladen</a></p>");
 			}
 
 			if (pdfaRes.getFileOutputLocation() != null) {
+
+				String pdfaFileName = new File(pdfaRes.getFileOutputLocation()).getName();
+
 				resultBuffer.append(
-						"<p class='download-link'><i class=\"fa-solid fa-download\"></i><a class='download-link' href=\"/lzv-api/downloadpdfa?fileName="
-								+ pdfaRes.getFileOutputLocation() + "&origFileName=" + pdfaRes.getLoadedFileName()
+						"<p class='download-link'><i class=\"fa-solid fa-download\"></i><a class='download-link' href=\"/lzv-api/downloadpdf?fileName="
+								+ pdfaFileName + "&origFileName=" + pdfaRes.getLoadedFileName() + "&type=pdfa"
 								+ "\" title=\"PDF/A-Datei herunterladen (Link " + ParameterLoader.getFileDeleteTime()
 								+ " Minuten gültig)\">PDF/A-Datei herunterladen</a> (Link " + ParameterLoader.getFileDeleteTime()
 								+ " Minuten gültig)</p>");
@@ -258,14 +260,22 @@ public class PdfACreator extends de.nrw.hbz.lzv.services.impl.PdfACreator {
 		}
 
 		if (pdfaRes.getReportOutputLocation() != null) {
-			resultJson.put("reportOutputLocation", "/lzv-api/downloadpdfa?fileName=" + pdfaRes.getReportOutputLocation()
-					+ "&origFileName=report_" + pdfaRes.getLoadedFileName().replace(".pdf", "_pdf."
-							+ pdfaRes.getReportOutputLocation().substring(pdfaRes.getReportOutputLocation().lastIndexOf('.') + 1)));
+
+			String reportFileName = new File(pdfaRes.getReportOutputLocation()).getName();
+
+			resultJson.put("reportOutputLocation",
+					"/lzv-api/downloadpdf?fileName=" + reportFileName + "&origFileName=report_"
+							+ pdfaRes.getLoadedFileName().replace(".pdf", "_pdf."
+									+ pdfaRes.getReportOutputLocation().substring(pdfaRes.getReportOutputLocation().lastIndexOf('.') + 1))
+							+ "&type=pdfa");
 		}
 
 		if (pdfaRes.getFileOutputLocation() != null) {
-			resultJson.put("fileOutputLocation", "/lzv-api/downloadpdfa?fileName=" + pdfaRes.getFileOutputLocation()
-					+ "&origFileName=" + pdfaRes.getLoadedFileName());
+
+			String pdfaFileName = new File(pdfaRes.getFileOutputLocation()).getName();
+
+			resultJson.put("fileOutputLocation", "/lzv-api/downloadpdf?fileName=" + pdfaFileName + "&origFileName="
+					+ pdfaRes.getLoadedFileName() + "&type=pdfa");
 		}
 
 		return resultJson.toString(3);
