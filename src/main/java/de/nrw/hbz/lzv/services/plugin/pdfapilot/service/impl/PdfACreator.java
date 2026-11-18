@@ -245,7 +245,7 @@ public class PdfACreator extends de.nrw.hbz.lzv.services.impl.PdfACreator {
 		for (String entry : pdfaRes.getSummaryList()) {
 			String[] parts = entry.split("\\t");
 			if (parts.length == 2) {
-				summaryObj.put(parts[0], Integer.parseInt(parts[1]));
+				summaryObj.put(parts[0].replace(":", "").trim(), Integer.parseInt(parts[1]));
 			}
 		}
 		resultJson.put("summaryList", summaryObj);
