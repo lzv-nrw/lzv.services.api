@@ -137,6 +137,21 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
 		if (!pdfInfo.getJSONObject().isEmpty()) {
 			resultBuffer.append(pdfInfo.toHtml());
+
+			if (!pdfACompl.getJSONObject().getBoolean("pdfACompliance")) {
+				String version = pdfInfo.getJSONObject().optString("version", null);
+
+				if (version != null && !version.isEmpty()) {
+					String versionFormat = Version.getVersionFormat(version);
+					String formatUrl = Version.getVersionUrl(version);
+
+					resultBuffer.append("<ul>\n<li style='margin-top:15px;'>").append("PDF-Version: ").append(version)
+							.append(", PRONOM-ID ").append("<a target='_blank' rel='noopener noreferrer' href='").append(formatUrl)
+							.append("'>").append(versionFormat).append("</a></li>\n</ul>\n");
+
+				}
+			}
+
 		} else {
 			resultBuffer.append(
 					"<div class=\"contentHeading\">ausgelesene PDF-Metadaten</div><ul>\n<li>Keine Informationen verfügbar oder extrahierbar</li>\n</ul>\n");

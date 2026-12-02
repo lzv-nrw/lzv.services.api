@@ -12,7 +12,6 @@ import org.json.JSONObject;
 
 import de.nrw.hbz.lzv.services.model.json.model.PdfDocumentInformation;
 import de.nrw.hbz.lzv.services.model.json.model.PdfInfoModel;
-import de.nrw.hbz.lzv.services.model.pdf.model.Version;
 
 /**
  * 
@@ -102,13 +101,6 @@ public class PdfInfo implements PdfDocumentInformation {
 
 			}
 		}
-
-		String versionFormat = Version.getVersionFormat(pdfInfoMap.get("version").toString());
-		String formatUrl = Version.getVersionUrl(pdfInfoMap.get("version").toString());
-		htmlBuffer.append("<li style='margin-top:15px;'>" + PdfInfoModel.getInfoLabel().get("version") + ": "
-				+ pdfInfoMap.get("version").toString() + ",  PRONOM-ID " + "<a target='_blank' href='" + formatUrl
-				+ "' title='PRONOM-Datenbank PRONOM-ID' >" + versionFormat
-				+ "<i class=\"fa-solid fa-arrow-up-right-from-square\"></i></a></li>\n");
 
 		htmlBuffer.append(listEnd);
 		return htmlBuffer.toString();

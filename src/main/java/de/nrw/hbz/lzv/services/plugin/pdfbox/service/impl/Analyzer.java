@@ -11,6 +11,7 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.json.JSONObject;
 
 import de.nrw.hbz.lzv.services.model.json.impl.PdfInfo;
+import de.nrw.hbz.lzv.services.model.pdf.model.Version;
 import de.nrw.hbz.lzv.services.template.HtmlTemplate;
 
 /**
@@ -57,6 +58,18 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 					"<div class=\"contentHeading\">ausgelesene PDF-Metadaten:</div><ul>\n<li>Keine Informationen verfügbar oder extrahierbar</li>\n</ul>\n");
 		} else {
 			resultBuffer.append(pdfInfo.toHtml());
+
+			String version = pdfInfo.getJSONObject().optString("version", null);
+
+			if (version != null && !version.isEmpty()) {
+				String versionFormat = Version.getVersionFormat(version);
+				String formatUrl = Version.getVersionUrl(version);
+
+				resultBuffer.append("<ul>\n<li style='margin-top:15px;'>").append("PDF-Version: ").append(version)
+						.append(", PRONOM-ID ").append("<a target='_blank' rel='noopener noreferrer' href='").append(formatUrl)
+						.append("'>").append(versionFormat).append("</a></li>\n</ul>\n");
+
+			}
 		}
 		resultBuffer.append(
 				"<p class='next-action'><i class=\"fa-solid fa-magnifying-glass\"></i><a href=\"/lzv-jsp/pdfbox/upload\" title=\"nächstes PDF analysieren\">nächstes PDF analysieren</a>");

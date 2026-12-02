@@ -51,7 +51,7 @@ public class PdfACompliance {
 			htmlBuffer.append(
 					"<p class=\"success\">Die Datei entspricht dem PDF/A-Standard. <i class=\"fa-solid fa-check\"></i></p>");
 			htmlBuffer.append("<ul><li>Version und Konformitätsstufe der Datei: " + levelLabel + "</li>");
-			htmlBuffer.append("<li>weitergehende Informationen zum PDF/A-Standard und der Konformitätsstufe:");
+			htmlBuffer.append("<li>weitergehende Informationen zu <b>diesem</b> PDF/A-Standard und der Konformitätsstufe:");
 			htmlBuffer.append("<ul>");
 			if (kostUrl != null) {
 				htmlBuffer.append("<li><a target='_blank' href='" + kostUrl
