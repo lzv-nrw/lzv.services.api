@@ -26,7 +26,7 @@ import de.nrw.hbz.lzv.services.template.HtmlTemplate;
  */
 public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
-	private static Logger log = LogManager.getLogger(PdfACreator.class);
+	private static Logger log = LogManager.getLogger(Analyzer.class);
 	public final static String PLUGIN_NAME = "pdfapilot";
 	private StringBuffer debugSb = null;
 
@@ -37,43 +37,41 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
 		Map<String, Object> pdfMd = new HashMap<>();
 		Map<String, String> versionMap = new HashMap<>();
-		Map<String, String> complianceMap = new HashMap<>();
 
 		PilotRunner pRunner = new PilotRunner();
 
-		ArrayList<String> cmdList = new ArrayList<>();
-		StringBuilder cmd = new StringBuilder();
+		// analyze PDF metadata
+		ArrayList<String> analyzeCmdList = new ArrayList<>();
+		StringBuilder analyzeCmd = new StringBuilder();
 
-		cmdList.add(ParameterLoader.getProgramPath());
+		analyzeCmdList.add(ParameterLoader.getProgramPath());
 
 		for (String flag : ParameterLoader.getAnalyzerFlags()) {
-			cmd.append(" ").append(flag);
-			cmdList.add(flag);
+			analyzeCmd.append(" ").append(flag);
+			analyzeCmdList.add(flag);
 		}
 
-		cmd.append(" ").append(file.getAbsolutePath());
-		cmdList.add(file.getAbsolutePath());
+		analyzeCmd.append(" ").append(file.getAbsolutePath());
+		analyzeCmdList.add(file.getAbsolutePath());
 
-		String executeString = cmd.toString();
+		String executeString = analyzeCmd.toString();
 		log.info("PdfARunner calls pdfaPilot with" + executeString);
 
-		pRunner.executePdfATool(cmdList);
+		pRunner.executePdfATool(analyzeCmdList);
 
-		String stout = pRunner.getStoutStr();
-		String errStr = pRunner.getErrStr();
-		String exitStateStr = pRunner.getExitStateStr();
+		String analyzeStout = pRunner.getStoutStr();
+		String analyzeErrStr = pRunner.getErrStr();
+		String analyzeExitStateStr = pRunner.getExitStateStr();
 
 		debugSb = new StringBuffer();
-		debugSb.append("ExitState: " + exitStateStr + "<br>");
-		debugSb.append("stout: " + stout + "<br>");
-		debugSb.append("errStr: " + errStr + "<br>");
+		debugSb.append("ExitState: " + analyzeExitStateStr + "<br>");
+		debugSb.append("stout: " + analyzeStout + "<br>");
+		debugSb.append("errStr: " + analyzeErrStr + "<br>");
 
 		// create standard pdfInfo from stout via PdfInfoProvider
-		pdfInfo = getPdfInfo(stout);
+		pdfInfo = getPdfInfo(analyzeStout);
 
-		pdfACompl = new PdfACompliance();
-
-		Stream<String> resultLines = stout.lines();
+		Stream<String> resultLines = analyzeStout.lines();
 		Iterator<String> rlIt = resultLines.iterator();
 
 		while (rlIt.hasNext()) {
@@ -95,27 +93,12 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
 		}
 
-		// set PdfACompliance
-		pdfACompl.setIsPdfACompliant(false);
+		// Find out the PDF/A level from analyzeStout
+		String level = determinePdfALevel(analyzeStout);
+		log.info("Determined PDF/A Level: " + level);
 
-		prefLabel = (String) pdfMd.get("PDFA");
-
-		if (prefLabel != null && prefLabel.length() >= 8) {
-
-			String stripPrefLabel = prefLabel.substring(6, 8);
-
-			if (Compliance.labelExists(stripPrefLabel)) {
-				complianceMap.put("prefLabel", stripPrefLabel);
-				complianceMap.put("@id", Compliance.getComplianceUrl(stripPrefLabel));
-				pdfACompl.setIsPdfACompliant(true);
-				pdfACompl.setCompliance(stripPrefLabel);
-			}
-		}
-
-		// pdfMd.put("file", fileName);
-		// pdfMd.put("PDF/A compliance", complianceMap);
-
-		// return pdfMd.toString();
+		// PDF/A validation
+		pdfACompl = validatePdfA(file, level);
 	}
 
 	/**
@@ -126,6 +109,128 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 	private PdfInfo getPdfInfo(String stout) {
 		PdfInfoProvider infoProvider = new PdfInfoProvider(stout);
 		return infoProvider.getPdfInfo();
+	}
+
+	/**
+	 * get the PDF/A-Level stored in the PDF information part
+	 * 
+	 * @return
+	 */
+	private String determinePdfALevel(String stout) {
+
+		if (stout != null) {
+			for (String line : stout.lines().toList()) {
+				if (line.startsWith("Info")) {
+					String[] split = line.split("\t", -1);
+					if (split.length > 2 && "PDFA".equals(split[1])) {
+						String value = split[2];
+						if (value != null && value.length() >= 8) {
+							String level = value.substring(6, 8);
+							if (Compliance.labelExists(level)) {
+								return level;
+							}
+						}
+					}
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Validates the PDF/A compliance of a PDF file.
+	 *
+	 * @param file            PDF file to validate
+	 * @param levelToValidate detected PDF/A level, or null if unknown
+	 * @return PDF/A compliance result
+	 */
+	private PdfACompliance validatePdfA(File file, String levelToValidate) {
+
+		if (levelToValidate == null) {
+			levelToValidate = ParameterLoader.getDefaultLevel();
+		}
+
+		PdfACompliance pdfACompl = new PdfACompliance();
+		pdfACompl.setIsPdfACompliant(false);
+
+		ArrayList<String> validateCmdList = new ArrayList<>();
+		StringBuilder validateCmd = new StringBuilder();
+
+		validateCmdList.add(ParameterLoader.getProgramPath());
+		validateCmd.append(ParameterLoader.getProgramPath());
+
+		for (String flag : ParameterLoader.getValidatorFlags()) {
+
+			if (flag.contains("level")) {
+				validateCmd.append(" ").append(flag).append(levelToValidate);
+				validateCmdList.add(flag + levelToValidate);
+			} else {
+				validateCmd.append(" ").append(flag);
+				validateCmdList.add(flag);
+			}
+		}
+
+		validateCmd.append(" ").append(file.getAbsolutePath());
+		validateCmdList.add(file.getAbsolutePath());
+
+		String executeString = validateCmd.toString();
+		log.info("PdfARunner calls pdfaPilot with" + executeString);
+
+		PilotRunner pRunner = new PilotRunner();
+		pRunner.executePdfATool(validateCmdList);
+
+		String validateStout = pRunner.getStoutStr();
+
+		boolean isCompliant = isPdfACompliant(validateStout);
+
+		if (isCompliant) {
+
+			pdfACompl.setIsPdfACompliant(true);
+			pdfACompl.setCompliance(levelToValidate);
+
+			log.info("PDF/A validation successful for level: " + levelToValidate);
+
+		} else {
+			log.info("PDF/A validation failed for level: " + levelToValidate);
+		}
+
+		return pdfACompl;
+
+	}
+
+	/**
+	 * Checks for PDF/A compliance based on the “Summary Errors” output.
+	 *
+	 * @param validateStout Output of the PDF/A validation
+	 * @return true, if there are no validation errors
+	 */
+	private boolean isPdfACompliant(String validateStout) {
+
+		if (validateStout == null) {
+			return false;
+		}
+
+		Stream<String> resultLines = validateStout.lines();
+		Iterator<String> rlIt = resultLines.iterator();
+
+		while (rlIt.hasNext()) {
+
+			String line = rlIt.next();
+			if (line.startsWith("Summary")) {
+				String[] split = line.trim().split("\\s+", 3);
+				if (split.length == 3 && "Errors".equals(split[1])) {
+					try {
+						return Integer.parseInt(split[2].trim()) == 0;
+					} catch (NumberFormatException e) {
+						log.error("Invalid Summary Errors Output: " + line, e);
+						return false;
+					}
+				}
+			}
+		}
+
+		return false;
 	}
 
 	@Override
