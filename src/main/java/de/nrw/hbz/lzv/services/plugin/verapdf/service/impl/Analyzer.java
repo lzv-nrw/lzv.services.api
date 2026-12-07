@@ -6,7 +6,9 @@ package de.nrw.hbz.lzv.services.plugin.verapdf.service.impl;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -20,6 +22,7 @@ import org.verapdf.pdfa.PDFAValidator;
 import org.verapdf.pdfa.VeraPDFFoundry;
 import org.verapdf.pdfa.flavours.PDFAFlavour;
 import org.verapdf.pdfa.flavours.PDFFlavours;
+import org.verapdf.pdfa.results.TestAssertion;
 import org.verapdf.pdfa.results.ValidationResult;
 import org.verapdf.pdfa.validation.validators.ValidatorFactory;
 
@@ -79,15 +82,14 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
 			// Only PDF/A
 			if (PDFFlavours.isFlavourFamily(flavour, PDFAFlavour.SpecificationFamily.PDF_A)) {
-
 				pdfaFlavours.add(flavour);
 			}
 		}
 
 		if (pdfaFlavours.isEmpty()) {
-			return;
+			pdfaFlavours.add(PDFAFlavour.PDFA_1_B);
 		}
-
+		log.info("pdfaFlavours: {}", pdfaFlavours);
 		validator = vpf.createValidator(pdfaFlavours);
 
 		List<ValidationResult> results;
@@ -105,6 +107,19 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 					pdfACompl.setIsPdfACompliant(true);
 					pdfACompl.setCompliance(flavour.getId());
 					break;
+				} else {
+					Map<String, Integer> errorCounts = new LinkedHashMap<>();
+					for (TestAssertion assertion : result.getTestAssertions()) {
+						// only failed test
+						if (assertion.getStatus() == TestAssertion.Status.FAILED) {
+							String description = assertion.getMessage();
+							errorCounts.merge(description, 1, Integer::sum);
+						}
+					}
+
+					for (Map.Entry<String, Integer> entry : errorCounts.entrySet()) {
+						pdfACompl.addError(entry.getValue(), entry.getKey());
+					}
 				}
 			}
 		} catch (ValidationException e) {

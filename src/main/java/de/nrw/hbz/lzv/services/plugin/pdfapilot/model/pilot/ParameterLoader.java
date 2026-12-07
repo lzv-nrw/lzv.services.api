@@ -71,6 +71,9 @@ public class ParameterLoader {
 		if (Boolean.parseBoolean(pdfaPilotProps.getProperty(validator + "level"))) {
 			flags.add("--level=");
 		}
+		if (pdfaPilotProps.getProperty(validator + "language") != null) {
+			flags.add("--language=" + pdfaPilotProps.getProperty(validator + "language"));
+		}
 
 		return flags;
 	}

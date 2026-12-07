@@ -6,6 +6,7 @@ package de.nrw.hbz.lzv.services.model.json.impl;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 import de.nrw.hbz.lzv.services.model.json.model.PdfAComplianceModel;
 import de.nrw.hbz.lzv.services.model.pdf.model.Compliance;
@@ -31,6 +32,23 @@ public class PdfACompliance {
 		complianceModel.setId(Compliance.getComplianceFormat(level));
 		complianceModel.setPrefLabel(level);
 		pdfACompl.put("complianceLevel", complianceModel.getMap());
+	}
+
+	/**
+	 * @param count number of Errors
+	 * @param count description of Error
+	 */
+	public void addError(int count, String description) {
+
+		if (!pdfACompl.has("errors")) {
+			pdfACompl.put("errors", new JSONArray());
+		}
+
+		JSONObject error = new JSONObject();
+		error.put("description", description);
+		error.put("count", count);
+
+		pdfACompl.getJSONArray("errors").put(error);
 	}
 
 	/**
@@ -64,6 +82,20 @@ public class PdfACompliance {
 
 			htmlBuffer.append(
 					"<p class=\"error\">Die Datei entspricht keinem PDF/A-Standard. <i class=\"fa-solid fa-xmark\"></i></p>");
+
+			if (pdfACompl.has("errors")) {
+				JSONArray errors = pdfACompl.getJSONArray("errors");
+				htmlBuffer.append("<ul>");
+				htmlBuffer.append("<li><b>Fehlerhinweise:</b>");
+				htmlBuffer.append("<ul>");
+				for (int i = 0; i < errors.length(); i++) {
+					JSONObject error = errors.getJSONObject(i);
+					htmlBuffer.append("<li>").append(error.getString("description")).append(" (Anzahl: ")
+							.append(error.getInt("count")).append(")").append("</li>");
+				}
+				htmlBuffer.append("</ul>");
+				htmlBuffer.append("</li>");
+			}
 		}
 
 		htmlBuffer.append(listEnd);

@@ -193,6 +193,7 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 
 		} else {
 			log.info("PDF/A validation failed for level: " + levelToValidate);
+			extractPdfAErrors(validateStout, pdfACompl);
 		}
 
 		return pdfACompl;
@@ -202,7 +203,7 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 	/**
 	 * Checks for PDF/A compliance based on the “Summary Errors” output.
 	 *
-	 * @param validateStout Output of the PDF/A validation
+	 * @param validateStout output of the PDF/A validation
 	 * @return true, if there are no validation errors
 	 */
 	private boolean isPdfACompliant(String validateStout) {
@@ -231,6 +232,36 @@ public class Analyzer extends de.nrw.hbz.lzv.services.impl.Analyzer {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Extracts PDF/A validation errors from the output and adds them to the
+	 * provided PdfACompliance object
+	 *
+	 * @param validateStdout output of the PDF/A validation
+	 * @param pdfACompl      the PdfACompliance object to which the extracted errors
+	 *                       are added
+	 */
+	private void extractPdfAErrors(String validateStdout, PdfACompliance pdfACompl) {
+
+		if (validateStdout == null) {
+			return;
+		}
+		for (String line : validateStdout.lines().toList()) {
+			if (line.startsWith("Errors")) {
+				String[] split = line.trim().split("\\s+", 3);
+
+				if (split.length == 3) {
+					try {
+						int count = Integer.parseInt(split[1]);
+						String description = split[2].trim();
+						pdfACompl.addError(count, description);
+					} catch (NumberFormatException e) {
+						log.error("Invalid PDF/A error output: " + line, e);
+					}
+				}
+			}
+		}
 	}
 
 	@Override
