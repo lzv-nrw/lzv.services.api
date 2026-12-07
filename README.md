@@ -1,10 +1,10 @@
 [![Codacy Badge](https://app.codacy.com/project/badge/Grade/d24b672713a646e48b2b3a66e2e08de5)](https://app.codacy.com/gh/lzv-nrw/lzv.services.api/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
-# LZV Services API #
+# ValiFY API #
 
 ## About ##
 
-The LZV Services API provides a RESTFul-API for to validate file formats and migrate file formats.
+The ValiFY Services API provides a RESTFul-API for to validate file formats and migrate file formats.
 
 Recently the API is limited to PDF services. It currently make use of veraPDF to check if a PDF file is compliant to any PDF/A flavour. Integration of Callas PDF/A-Pilot is on the roadmap as the Callas Tool also provide PDF/A generation.
     
@@ -20,7 +20,7 @@ API for veraPDF encloses:
 
 ## License ##
 
-lzv.services.pdf are licensed under [MIT Licence](LICENSE)
+valify-api is licensed under [MIT Licence](LICENSE)
 
 veraPDF is licensed under [GNU General public license GPLv3+](https://docs.verapdf.org/develop/LICENSE.GPL)
 
@@ -47,9 +47,9 @@ For server deployment:
 
 Server installation (requires running Tomcat 10) 
 
-- Clone Repository with `git clone https://github.com/lzv-nrw/lzv.services.api.git`
+- Clone Repository with `git clone https://github.com/lzv-nrw/valify-api.git`
 
-- change into local directory `cd lzv.services.api`
+- change into local directory `cd valify-api`
 
 - run `mvn clean test war:war`
 
